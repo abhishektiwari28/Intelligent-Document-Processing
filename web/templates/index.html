@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prospectus AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <div class="theme-toggle">
+        <button id="theme-btn" onclick="toggleTheme()">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="main-title">📄 Prospectus AI</h1>
+                <p class="subtitle">Summarize • Extract • Compare • Ask • Analyze</p>
+                <div class="toolbar">
+                    <span class="chip">
+                        <i class="fas fa-brain"></i>
+                        LLM: Gemini (Vertex AI)
+                    </span>
+                    <span class="chip">
+                        <i class="fas fa-search"></i>
+                        RAG: FAISS Index
+                    </span>
+                    <span class="chip">
+                        <i class="fas fa-chart-line"></i>
+                        AI-Powered Analysis
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Settings Panel -->
+        <div class="settings-panel" id="settings-panel">
+            <div class="settings-header">
+                <h3><i class="fas fa-cog"></i> Settings & Preferences</h3>
+                <button class="close-btn" onclick="toggleSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="settings-content">
+                <div class="setting-group">
+                    <label>Accent Color</label>
+                    <input type="color" id="accent-color" value="#2B6CB0" onchange="updateAccentColor(this.value)">
+                </div>
+                <div class="setting-group">
+                    <label>Default View</label>
+                    <select id="default-view">
+                        <option value="summary">Summary</option>
+                        <option value="facts">Key Facts</option>
+                        <option value="analysis">Category Analysis</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="auto-save" checked>
+                        Auto-save Analysis
+                    </label>
+                </div>
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="notifications" checked>
+                        Enable Notifications
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="upload-header">
+                <div class="upload-tabs">
+                    <button class="tab-btn active" onclick="switchUploadTab('single')">
+                        <i class="fas fa-file-alt"></i>
+                        Single Analysis
+                    </button>
+                    <button class="tab-btn" onclick="switchUploadTab('compare')">
+                        <i class="fas fa-balance-scale"></i>
+                        Compare Funds
+                    </button>
+                </div>
+            </div>
+
+            <!-- Single File Upload -->
+            <div id="single-tab" class="tab-content active">
+                <div class="upload-area compact" id="single-upload">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3>Upload Your Fund Document</h3>
+                    <p>Drop your PDF here or click to browse</p>
+                    <p class="file-types">Supports: PDF, DOCX, TXT, Images</p>
+                    <input type="file" id="single-file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.tiff,.bmp,.webp" hidden>
+                    <button class="upload-btn primary" onclick="document.getElementById('single-file').click()">
+                        <i class="fas fa-plus"></i>
+                        Choose File
+                    </button>
+                </div>
+            </div>
+
+            <!-- Compare Files Upload -->
+            <div id="compare-tab" class="tab-content">
+                <div class="compare-uploads">
+                    <div class="upload-area compact" id="compare-upload-1">
+                        <div class="upload-icon">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <h4>First Fund Document</h4>
+                        <input type="file" id="compare-file-1" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.tiff,.bmp,.webp" hidden>
+                        <button class="upload-btn secondary" onclick="document.getElementById('compare-file-1').click()">
+                            Choose File 1
+                        </button>
+                        <div class="file-info" id="file1-info"></div>
+                    </div>
+                    <div class="vs-divider">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                    <div class="upload-area compact" id="compare-upload-2">
+                        <div class="upload-icon">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <h4>Second Fund Document</h4>
+                        <input type="file" id="compare-file-2" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.tiff,.bmp,.webp" hidden>
+                        <button class="upload-btn secondary" onclick="document.getElementById('compare-file-2').click()">
+                            Choose File 2
+                        </button>
+                        <div class="file-info" id="file2-info"></div>
+                    </div>
+                </div>
+                <button class="compare-btn" id="compare-btn" onclick="compareFiles()" disabled>
+                    Compare Funds
+                </button>
+            </div>
+        </div>
+
+
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <h3 id="loading-text">Processing document...</h3>
+                <p id="loading-subtitle">This may take a few moments</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div class="success-popup" id="success-message">
+            <div class="success-content">
+                <i class="fas fa-check-circle"></i>
+                <span id="success-text">Successfully processed document!</span>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results" id="results">
+            <!-- Single Analysis Results -->
+            <div id="single-results" class="analysis-results">
+                <div class="results-header">
+                    <h2 id="doc-title">Document Analysis</h2>
+                    <div class="results-actions">
+                        <div class="dropdown">
+                            <button class="action-btn dropdown-toggle" onclick="toggleDownloadDropdown()">
+                                Download
+                                <i class="fas fa-chevron-down dropdown-arrow"></i>
+                            </button>
+                            <div class="dropdown-menu" id="download-dropdown">
+                                <button class="dropdown-item" onclick="downloadResults('json')">
+                                    <i class="fas fa-file-code"></i>
+                                    Download as JSON
+                                </button>
+                                <button class="dropdown-item" onclick="downloadResults('pdf')">
+                                    <i class="fas fa-file-pdf"></i>
+                                    Download as PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <button class="action-btn" onclick="shareResults()">
+                            <i class="fas fa-share"></i>
+                            Share
+                        </button>
+                    </div>
+                </div>
+
+                <div class="analysis-tabs">
+                    <button class="tab-btn active" onclick="showAnalysisTab('summary')">
+                        <i class="fas fa-file-text"></i>
+                        Summary
+                    </button>
+                    <button class="tab-btn" onclick="showAnalysisTab('facts')">
+                        <i class="fas fa-chart-bar"></i>
+                        Key Facts
+                    </button>
+                    <button class="tab-btn" onclick="showAnalysisTab('qa')">
+                        <i class="fas fa-question-circle"></i>
+                        Q&A
+                    </button>
+                    <button class="tab-btn" onclick="showAnalysisTab('analysis')">
+                        <i class="fas fa-analytics"></i>
+                        Category Analysis
+                    </button>
+                    <button class="tab-btn" onclick="showAnalysisTab('market')">
+                        <i class="fas fa-chart-line"></i>
+                        Live Market
+                    </button>
+                    <button class="tab-btn" onclick="showAnalysisTab('visualizations')">
+                        <i class="fas fa-chart-pie"></i>
+                        Visualizations
+                    </button>
+                </div>
+
+                <!-- Summary Tab -->
+                <div id="summary-tab" class="tab-content active">
+                    <div class="summary-header">
+                        <div class="metrics-row">
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i class="fas fa-book-open"></i>
+                                </div>
+                                <div class="metric-info">
+                                    <span class="metric-label">Readability Score</span>
+                                    <span class="metric-value" id="readability">-</span>
+                                </div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i class="fas fa-tag"></i>
+                                </div>
+                                <div class="metric-info">
+                                    <span class="metric-label">Fund Category</span>
+                                    <span class="metric-value" id="fund-category">-</span>
+                                </div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i class="fas fa-percentage"></i>
+                                </div>
+                                <div class="metric-info">
+                                    <span class="metric-label">Expense Ratio</span>
+                                    <span class="metric-value" id="expense-ratio">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="search-in-summary">
+                        <input type="text" id="summary-search" placeholder="Search in summary..." oninput="searchInSummary()">
+                        <button type="button" onclick="clearSummarySearch()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="sections-container" class="sections-container"></div>
+                </div>
+
+                <!-- Key Facts Tab -->
+                <div id="facts-tab" class="tab-content">
+                    <div class="facts-header">
+                        <h3>Extracted Key Facts</h3>
+                        <button class="export-btn" onclick="exportFacts()">
+                            Export CSV
+                        </button>
+                    </div>
+                    <div id="facts-container" class="facts-container"></div>
+                </div>
+
+                <!-- Q&A Tab -->
+                <div id="qa-tab" class="tab-content">
+                    <div class="qa-header">
+                        <h3>Ask Questions About This Document</h3>
+                    </div>
+                    <div class="quick-questions">
+                        <button class="quick-btn" onclick="askQuestion('What is the expense ratio of this fund?')">
+                            <i class="fas fa-dollar-sign"></i>
+                            What's the expense ratio?
+                        </button>
+                        <button class="quick-btn" onclick="askQuestion('What are the main risks of this fund?')">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            What are the risks?
+                        </button>
+                        <button class="quick-btn" onclick="askQuestion('What is the historical performance of this fund?')">
+                            <i class="fas fa-chart-line"></i>
+                            How has it performed?
+                        </button>
+                    </div>
+                    <div class="question-input">
+                        <input type="text" id="question" placeholder="Ask your question about this fund...">
+                        <button onclick="askCustomQuestion()" class="ask-btn">
+                            <i class="fas fa-paper-plane"></i>
+                            Ask
+                        </button>
+                    </div>
+                    <div id="answer-container" class="answer-container"></div>
+                </div>
+
+                <!-- Category Analysis Tab -->
+                <div id="analysis-tab" class="tab-content">
+                    <div class="analysis-header">
+                        <h3><i class="fas fa-chart-bar"></i> Category Analysis</h3>
+                    </div>
+                    <div id="category-analysis" class="category-analysis"></div>
+                </div>
+
+                <!-- Live Market Tab -->
+                <div id="market-tab" class="tab-content">
+                    <div class="market-header">
+                        <h3><i class="fas fa-chart-line"></i> Live Market Data</h3>
+                        <div class="market-status">
+                            <span class="status-indicator active"></span>
+                            <span>Market Open</span>
+                            <span class="last-updated">Last updated: 15:30 IST</span>
+                        </div>
+                    </div>
+                    <div id="market-data" class="market-data"></div>
+                </div>
+
+                <!-- Visualizations Tab -->
+                <div id="visualizations-tab" class="tab-content">
+                    <div class="viz-header">
+                        <h3><i class="fas fa-chart-pie"></i> Interactive Visualizations</h3>
+                    </div>
+                    <div id="visualizations-container" class="visualizations-container"></div>
+                </div>
+            </div>
+
+            <!-- Comparison Results -->
+            <div id="comparison-results" class="comparison-results">
+                <div class="comparison-header">
+                    <h2><i class="fas fa-balance-scale"></i> Fund Comparison Analysis</h2>
+                    <div id="recommendation" class="recommendation"></div>
+                </div>
+                <div class="comparison-tabs">
+                    <button class="tab-btn active" onclick="showComparisonTab('overview')">
+                        <i class="fas fa-eye"></i>
+                        Quick Overview
+                    </button>
+                    <button class="tab-btn" onclick="showComparisonTab('detailed')">
+                        <i class="fas fa-list"></i>
+                        Detailed Sections
+                    </button>
+                    <button class="tab-btn" onclick="showComparisonTab('differences')">
+                        <i class="fas fa-search"></i>
+                        Key Differences
+                    </button>
+                </div>
+                <div class="comparison-content">
+                    <div id="overview-tab" class="tab-content active">
+                        <div class="funds-comparison">
+                            <div class="fund-column" id="fund1-column"></div>
+                            <div class="fund-column" id="fund2-column"></div>
+                        </div>
+                    </div>
+                    <div id="detailed-tab" class="tab-content">
+                        <div id="detailed-comparison"></div>
+                    </div>
+                    <div id="differences-tab" class="tab-content">
+                        <div id="differences-analysis"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
